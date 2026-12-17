@@ -81,8 +81,12 @@ final class TaskEnvironment {
         return $this->runnerConfiguration;
     }
 
-    public function enqueue(Task $task, int $priority = Task::PRIO_NORMAL): QueueRecord {
-        return $task->enqueue($this, $priority);
+    public function enqueue(
+        Task $task,
+        int $priority = Task::PRIO_NORMAL,
+        ?\DateTimeInterface $availableAt = null,
+    ): QueueRecord {
+        return $task->enqueue($this, $priority, $availableAt);
     }
 
     public function getTask(int $taskId): Task {

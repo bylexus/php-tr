@@ -101,7 +101,11 @@ final class TaskEnvironmentTest extends TestCase
                 return null;
             }
 
-            public function enqueue(TaskEnvironment $taskEnvironment, int $priority = self::PRIO_NORMAL): QueueRecord {
+            public function enqueue(
+                TaskEnvironment $taskEnvironment,
+                int $priority = self::PRIO_NORMAL,
+                ?\DateTimeInterface $availableAt = null,
+            ): QueueRecord {
                 $this->receivedTaskEnvironment = $taskEnvironment;
                 $this->receivedPriority = $priority;
 
