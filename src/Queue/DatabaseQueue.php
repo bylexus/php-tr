@@ -150,7 +150,12 @@ SQL,
         return $this->fetchRecordsFromStatement($statement);
     }
 
-    public function enqueue(Task $task, Step $firstStep, int $priority = Task::PRIO_NORMAL): QueueRecord {
+    public function enqueue(
+        Task $task,
+        Step $firstStep,
+        int $priority = Task::PRIO_NORMAL,
+        ?\DateTimeInterface $availableAt = null,
+    ): QueueRecord {
         $now = $this->currentTimestamp();
         $startedTransaction = false;
 
@@ -249,7 +254,7 @@ SQL;
                 'step_finished_at' => null,
                 'result_json' => null,
                 'error_json' => null,
-                'available_at' => $this->formatDateTime($now),
+                'available_at' => $this->formatDateTime($availableAt ?? $now),
                 'claimed_at' => null,
                 'claimed_by' => null,
                 'last_error_code' => null,

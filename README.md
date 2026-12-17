@@ -304,6 +304,14 @@ $env->enqueue($task, priority: Task::PRIO_VERY_HIGH);
 
 This is useful when some background work should jump ahead of normal queue traffic without needing a separate queue table.
 
+### Delayed tasks
+
+Pass `availableAt` to enqueue a task that no runner claims before that point in time. Without it, the task is available immediately.
+
+```php
+$env->enqueue($task, availableAt: new \DateTimeImmutable('2030-01-15 08:00', new \DateTimeZone('Europe/Zurich')));
+```
+
 ## Defining Tasks And Steps
 
 This is the smallest useful pattern:

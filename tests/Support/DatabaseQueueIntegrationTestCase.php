@@ -493,15 +493,63 @@ abstract class DatabaseQueueIntegrationTestCase extends AbstractDatabaseIntegrat
         }
     }
 
+    public function testEnqueueWithoutAvailableAtIsAvailableNow(): void {
+        $pdo = DatabaseIntegrationConnection::requirePdo($this);
+        $tableName = DatabaseIntegrationConnection::uniqueTableName();
+
+        try {
+            $configuration = new QueueConfiguration($tableName);
+            $taskEnvironment = new TaskEnvironment($pdo, $configuration);
+            $taskEnvironment->getSchemaManager()->bootstrap();
+
+            $before = new \DateTimeImmutable('-5 seconds');
+            $record = $this->enqueueTask($pdo, $configuration, ['job' => 'now']);
+
+            self::assertGreaterThanOrEqual($before->getTimestamp(), $record->availableAt->getTimestamp());
+            self::assertLessThanOrEqual(time() + 1, $record->availableAt->getTimestamp());
+            self::assertNotNull((new DatabaseQueue($pdo, $configuration))->claim('runner-1'));
+        } finally {
+            DatabaseIntegrationConnection::dropTableIfExists($pdo, $tableName);
+        }
+    }
+
+    public function testClaimIgnoresFutureAvailableAtAndTakesPastAvailableAt(): void {
+        $pdo = DatabaseIntegrationConnection::requirePdo($this);
+        $tableName = DatabaseIntegrationConnection::uniqueTableName();
+
+        try {
+            $configuration = new QueueConfiguration($tableName);
+            $taskEnvironment = new TaskEnvironment($pdo, $configuration);
+            $taskEnvironment->getSchemaManager()->bootstrap();
+            $queue = new DatabaseQueue($pdo, $configuration);
+
+            $future = new \DateTimeImmutable('+1 hour');
+            $futureRecord = $this->enqueueTask($pdo, $configuration, ['job' => 'future'], $future);
+
+            self::assertSame($future->getTimestamp(), $futureRecord->availableAt->getTimestamp());
+            self::assertNull($queue->claim('runner-1'));
+
+            $pastRecord = $this->enqueueTask($pdo, $configuration, ['job' => 'past'], new \DateTimeImmutable('-1 hour'));
+            $claimed = $queue->claim('runner-1');
+
+            self::assertNotNull($claimed);
+            self::assertSame($pastRecord->taskId, $claimed->taskId);
+            self::assertNull($queue->claim('runner-2'));
+        } finally {
+            DatabaseIntegrationConnection::dropTableIfExists($pdo, $tableName);
+        }
+    }
+
     private function enqueueTask(
         \PDO $pdo,
         QueueConfiguration $configuration,
         array $payload,
+        ?\DateTimeInterface $availableAt = null,
     ): \ByLexus\TaskRunner\Queue\QueueRecord {
         $task = new QueueWorkflowTaskFixture();
         $task->setPayload($payload);
 
-        return (new TaskEnvironment($pdo, $configuration))->enqueue($task);
+        return (new TaskEnvironment($pdo, $configuration))->enqueue($task, availableAt: $availableAt);
     }
 
     /** @return array<string, mixed> */
