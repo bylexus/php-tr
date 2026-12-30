@@ -346,7 +346,11 @@ abstract class Task implements DisplayName {
         return $this->queue->fetchLog($this->id);
     }
 
-    public function enqueue(TaskEnvironment $taskEnvironment, int $priority = self::PRIO_NORMAL): QueueRecord {
+    public function enqueue(
+        TaskEnvironment $taskEnvironment,
+        int $priority = self::PRIO_NORMAL,
+        ?\DateTimeInterface $availableAt = null,
+    ): QueueRecord {
         self::assertValidPriority($priority);
 
         $firstStep = $this->nextStep(null);
@@ -370,7 +374,7 @@ abstract class Task implements DisplayName {
         );
 
         $queue = $taskEnvironment->getDatabaseQueue();
-        $record = $queue->enqueue($this, $firstStep, $priority);
+        $record = $queue->enqueue($this, $firstStep, $priority, $availableAt);
 
         $this->hydrateFromQueueRecord($record, $firstStep, $queue->getAttachmentBlobStore(), $queue);
 
